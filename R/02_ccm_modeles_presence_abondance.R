@@ -1,5 +1,5 @@
 # TER Aedes albopictus - Météo, cartes CCM et modèles présence / abondance
-# Ali Bahar Ali
+# Auteur de toutes les fonctions et étapes de ce script : Ali Bahar Ali
 # Fichiers nécessaires : meteo_villes_2022_2026_complet.csv (TM, TN, TX, RR, UM, FFM, PH)
 #                        et pp_altopictus_qualite.csv
 
@@ -41,6 +41,7 @@ preds <- c("TM_mean", "TN_mean", "TX_mean", "RR_sum", "UM_mean", "FFM_mean", "PH
 # ---- 2. CCM : une variable à la fois, deux modèles séparés ----
 # Présence : binomial sur tous les relevés valides
 # Abondance : truncated_nbinom2 sur les relevés avec au moins un œuf
+# Implémenté par : Ali Bahar Ali
 ccm_ville <- function(ville) {
   met <- meteo %>% filter(nom_commune == ville) %>% select(date, all_of(vars_meteo))
   d <- pp %>% filter(nom_commune == ville,
@@ -87,6 +88,7 @@ noms_var <- c(TM_mean = "Température moyenne", TN_mean = "Température min",
               TX_mean = "Température max", RR_sum = "Pluie cumulée", UM_mean = "Humidité",
               FFM_mean = "Vent", PH_mean = "Photopériode")
 
+# Implémenté par : Ali Bahar Ali
 prep <- function(df) {
   df %>% mutate(variable = noms_var[predicteur],
                 debut = pmax(lag_start, lag_end), fin = pmin(lag_start, lag_end),
@@ -95,6 +97,7 @@ prep <- function(df) {
 pres <- prep(ccm_presence)
 abon <- prep(ccm_abondance)
 
+# Implémenté par : Ali Bahar Ali
 meilleures <- function(df, modele) {
   df %>% filter(!is.na(R2_signe)) %>%
     group_by(commune, variable) %>% slice_max(R2, n = 1, with_ties = FALSE) %>% ungroup() %>%
@@ -114,12 +117,14 @@ noms_courts_var <- c("Température moyenne" = "T moy", "Température min" = "T m
 noms_courts_ville <- c("MURVIEL-LES-MONTPELLIER" = "Murviel", "SAINT-MEDARD-EN-JALLES" = "St-Médard",
                        "BAYONNE" = "Bayonne", "MURET" = "Muret", "PEROLS" = "Pérols", "RENNES" = "Rennes")
 
+# Implémenté par : Ali Bahar Ali
 raccourcir <- function(df) {
   df %>% mutate(variable = factor(noms_courts_var[variable],
                                   levels = c("T moy", "T min", "T max", "Pluie", "Humidité", "Vent", "Photopér.")),
                 commune = noms_courts_ville[commune])
 }
 
+# Implémenté par : Ali Bahar Ali
 carte <- function(df, titre, fichier) {
   top <- df %>% filter(!is.na(R2_signe)) %>%
     group_by(commune, variable) %>% slice_max(R2, n = 1, with_ties = FALSE)
@@ -156,12 +161,14 @@ pres_f <- prep(ccm_presence)
 abon_f <- prep(ccm_abondance)
 vars_finales <- c("TM_mean", "RR_sum", "UM_mean", "FFM_mean", "PH_mean")
 
+# Implémenté par : Ali Bahar Ali
 fenetres <- function(df, ville) {
   df %>% filter(commune == ville, predicteur %in% vars_finales, !is.na(R2_signe)) %>%
     group_by(predicteur) %>% slice_max(R2, n = 1, with_ties = FALSE) %>% ungroup() %>%
     select(predicteur, lag_start, lag_end, R2) %>% arrange(desc(R2))
 }
 
+# Implémenté par : Ali Bahar Ali
 ajouter_meteo <- function(d, fen, agg) {
   for (i in seq_len(nrow(fen))) {
     p <- fen$predicteur[i]
@@ -172,6 +179,7 @@ ajouter_meteo <- function(d, fen, agg) {
   d
 }
 
+# Implémenté par : Ali Bahar Ali
 retirer_correlees <- function(fen, donnees, seuil = 0.7) {
   garde <- character(0)
   for (p in fen$predicteur) {
@@ -183,6 +191,7 @@ retirer_correlees <- function(fen, donnees, seuil = 0.7) {
   fen %>% filter(predicteur %in% garde)
 }
 
+# Implémenté par : Ali Bahar Ali
 modeles_finaux <- function(ville) {
   met <- meteo %>% filter(nom_commune == ville) %>% select(date, all_of(vars_meteo))
   d <- pp %>% filter(nom_commune == ville,

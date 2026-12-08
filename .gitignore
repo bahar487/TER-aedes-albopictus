@@ -1,0 +1,6 @@
+# Données de pièges (propriété d'Altopictus) : jamais publiées
+*.csv
+*.xlsx
+.Rhistory
+.RData
+.Rproj.user/
